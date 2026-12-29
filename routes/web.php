@@ -7,7 +7,6 @@ Route::get('/', [RaportController::class, 'loginForm'])->name('login');
 Route::post('/login', [RaportController::class, 'login'])->name('login.post');
 Route::post('/logout', [RaportController::class, 'logout'])->name('logout');
 
-// Halaman Publik Verifikasi QR Code Keaslian Raport (Tanpa Login)
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [RaportController::class, 'dashboard'])->name('dashboard');

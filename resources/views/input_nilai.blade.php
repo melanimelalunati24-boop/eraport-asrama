@@ -80,5 +80,5 @@
             </div>
         </div>
 
-        @foreach ($kategoris as$kategori)
+        @foreach ($kategoris as $kategori)
             <div class="card
