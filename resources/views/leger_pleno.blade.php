@@ -93,24 +93,7 @@
                                 @endforeach
                             </tr>
                         @endforeach
-                    @endforeach
-
-                    <!-- IMTIHAN -->
-                    <tr class="kat-row">
-                        <td class="text-center sticky-no">F</td>
-                        <td colspan="{{ $kamar->penempatans->count() + 1 }}" class="sticky-aspek">Nilai Imtihan Keasramaan (KKM: 75)</td>
-                    </tr>
-                    @foreach($materis as $idx => $materi)
-                        <tr>
-                            <td class="text-center sticky-no">{{ $idx + 1 }}</td>
-                            <td class="sticky-aspek">{{ $materi }}</td>
-                            @foreach($kamar->penempatans as $p)
-                                @php $skor = $p->nilaiImtihans->firstWhere('materi', $materi)->nilai ?? null; @endphp
-                                <td class="text-center fw-bold {{ $skor !== null && $skor < 75 ? 'text-danger bg-danger-subtle' : '' }}">
-                                    {{ $skor ?? '-' }}
-                                </td>
-                            @endforeach
-                        </tr>
+                    @endforeach                        </tr>
                     @endforeach
 
                     <!-- KETIDAKHADIRAN -->

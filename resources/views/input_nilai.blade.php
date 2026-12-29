@@ -126,8 +126,7 @@
         </div>
         @endforeach
 
-        <!-- NILAI IMTIHAN & KETIDAKHADIRAN -->
-        <div class="row g-4 mb-4">
+                <div class="row g-4 mb-4">
             <div class="col-md-7">
                 <div class="card h-100">
                     <div class="card-body p-4">
