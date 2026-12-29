@@ -102,7 +102,6 @@
         </tbody>
     </table>
 
-    <div class="sub-judul">Nilai Imtihan Keasramaan</div>
     <table class="nilai">
         <thead>
             <tr>
@@ -114,7 +113,6 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($penempatan->nilaiImtihans as $idx => $im)
             <tr>
                 <td class="center">{{ $idx + 1 }}</td>
                 <td>{{ $im->materi }}</td>
@@ -196,9 +194,7 @@
                 </table>
             </td>
             <td width="45%" style="vertical-align: middle; text-align: right;">
-                @if(isset($qrBase64))
                     <div style="display: inline-block; text-align: center; border: 1px solid #999; padding: 4px;">
-                        <img src="data:image/svg+xml;base64,{{ $qrBase64 }}" style="width: 58px; height: 58px;"><br>
                         <span style="font-size: 7pt;">Scan Verifikasi Dokumen</span>
                     </div>
                 @endif

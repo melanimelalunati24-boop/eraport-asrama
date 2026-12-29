@@ -60,7 +60,6 @@
                 </div>
                 <h4 class="fw-bold mb-3">Pesantren Modern Khalifah</h4>
                 <p class="small opacity-75 mb-4">
-                    Pengelolaan terpadu evaluasi pembinaan 40 indikator karakter, nilai imtihan, rekapitulasi sidang pleno, rekam jejak antar-semester, dan pencetakan raport resmi ber-QR Code.
                 </p>
             </div>
             <div class="small opacity-75 border-top border-light border-opacity-25 pt-3">

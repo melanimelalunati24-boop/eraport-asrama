@@ -130,13 +130,11 @@
         <div class="row g-4 mb-4">
             <div class="col-md-7">
                 <div class="card h-100">
-                    <div class="card-header bg-dark text-white py-3 fw-bold">Nilai Imtihan Keasramaan (KKM: 75)</div>
                     <div class="card-body p-4">
                         @foreach($materis as $materi)
                         <div class="mb-3 row align-items-center">
                             <label class="col-sm-7 col-form-label fw-medium">{{ $materi }}</label>
                             <div class="col-sm-5">
-                                <input type="number" min="0" max="100" name="imtihan[{{ $materi }}]" class="form-control" value="{{ $imtihanMap[$materi] ?? 85 }}" required>
                             </div>
                         </div>
                         @endforeach

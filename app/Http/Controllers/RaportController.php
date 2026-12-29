@@ -495,12 +495,6 @@ class RaportController extends Controller
         return $pdf->stream('Raport_Kamar_' . str_replace(' ', '_', $kamar->nama_kamar) . '.pdf');
     }
 
-    public function verifikasiQr(PenempatanKamar $penempatan)
-    {
-        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'nilaiPembinaans']);
-        return view('verifikasi_qr', compact('penempatan'));
-    }
-
     public function legerPleno(Kamar $kamar)
     {
         $ta = TahunAjaran::where('is_active', true)->firstOrFail();
@@ -548,7 +542,6 @@ class RaportController extends Controller
 
         $callback = function () use ($kamar, $ta, $indikators) {
             $handle = fopen('php://output', 'w');
-            // UTF-8 BOM agar karakter Indonesia & spasi terbaca rapi di Excel
             fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, ['LEGER SIDANG PLENO ASRAMA']);
@@ -626,3 +619,4 @@ class RaportController extends Controller
         return $pdf->stream('Leger_Pleno_' . str_replace(' ', '_', $kamar->nama_kamar) . '.pdf');
     }
 }
+

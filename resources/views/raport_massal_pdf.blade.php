@@ -25,7 +25,6 @@
     @php
         $penempatan = $item['penempatan'];
         $nilaiMap = $item['nilaiMap'];
-        $qrBase64 = $item['qrBase64'];
         $isSmp = strtoupper($penempatan->kamar->jenjang) === 'SMP';
         $logoUnit = $isSmp ? 'images/logo_smp.png' : 'images/logo_sma.png';
         $daftarPeran = $penempatan->peran_santri
@@ -107,7 +106,6 @@
             </tbody>
         </table>
 
-        <div class="sub-judul">Nilai Imtihan Keasramaan</div>
         <table class="nilai">
             <thead>
                 <tr>
@@ -119,7 +117,6 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($penempatan->nilaiImtihans as $idx => $im)
                 <tr>
                     <td class="center">{{ $idx + 1 }}</td>
                     <td>{{ $im->materi }}</td>
@@ -180,7 +177,6 @@
                 </td>
                 <td width="45%" style="vertical-align: middle; text-align: right;">
                     <div style="display: inline-block; text-align: center; border: 1px solid #999; padding: 4px;">
-                        <img src="data:image/svg+xml;base64,{{ $qrBase64 }}" style="width: 58px; height: 58px;"><br>
                         <span style="font-size: 7pt;">Scan Verifikasi Dokumen</span>
                     </div>
                 </td>

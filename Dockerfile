@@ -27,7 +27,7 @@ WORKDIR /var/www/html
 # Copy seluruh kode proyek
 COPY . .
 
-# Install dependensi PHP (termasuk barryvdh/laravel-dompdf & simplesoftwareio/simple-qrcode)
+# Install dependensi PHP (termasuk barryvdh/laravel-dompdf)
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Pastikan file SQLite ada & hak akses folder writable

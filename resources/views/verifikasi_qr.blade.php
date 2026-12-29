@@ -24,7 +24,6 @@
                 <tr><th>Nama Kamar</th><td>{{ $penempatan->kamar->nama_kamar }}</td></tr>
                 <tr><th>Wali Asrama</th><td>{{ $penempatan->kamar->waliAsrama->name ?? '-' }}</td></tr>
                 <tr><th>Tahun Pelajaran</th><td>{{ $penempatan->tahunAjaran->tahun }} ({{ $penempatan->tahunAjaran->semester }})</td></tr>
-                <tr><th>Rata-rata Imtihan</th><td><b>{{ $penempatan->nilaiImtihans->count() > 0 ? round($penempatan->nilaiImtihans->avg('nilai'), 1) : '-' }}</b></td></tr>
             </table>
             <small class="text-muted d-block mt-3">
                 Diterbitkan secara digital oleh Bidang Pengasuhan Santri<br>Pesantren Modern Khalifah, Kab. Sukabumi.

@@ -70,9 +70,7 @@
     <div class="row g-4 mb-4">
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header bg-white py-3 fw-bold text-success">Tren Rata-Rata Nilai Imtihan Keasramaan</div>
                 <div class="card-body p-4" style="height: 270px;">
-                    <canvas id="chartImtihan"></canvas>
                 </div>
             </div>
         </div>
@@ -97,7 +95,6 @@
                         <th>Semester</th>
                         <th>Kamar & Wali Asrama</th>
                         <th>Komposisi Nilai (A / B / C / D)</th>
-                        <th>Rata-rata Imtihan</th>
                         <th>Absensi (S/I/A)</th>
                         <th>Catatan Wali Asrama</th>
                         <th>Dokumen Arsip</th>
@@ -110,7 +107,6 @@
                         $cB = $r->nilaiPembinaans->where('nilai', 'B')->count();
                         $cC = $r->nilaiPembinaans->where('nilai', 'C')->count();
                         $cD = $r->nilaiPembinaans->where('nilai', 'D')->count();
-                        $avg = $r->nilaiImtihans->count() > 0 ? round($r->nilaiImtihans->avg('nilai'), 1) : '-';
                     @endphp
                     <tr>
                         <td class="text-center fw-bold">{{ $r->tahunAjaran->tahun ?? '-' }}</td>
@@ -144,13 +140,10 @@
 <script>
 const labels = {!! json_encode($labels) !!};
 
-new Chart(document.getElementById('chartImtihan'), {
     type: 'line',
     data: {
         labels: labels,
         datasets: [{
-            label: 'Rata-rata Nilai Imtihan',
-            data: {!! json_encode($dataImtihan) !!},
             borderColor: '#198754',
             backgroundColor: 'rgba(25, 135, 84, 0.15)',
             tension: 0.3,
