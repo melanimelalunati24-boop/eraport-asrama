@@ -51,21 +51,6 @@
 
             <tr class="kat">
                 <td class="center">F</td>
-                <td colspan="{{ $kamar->penempatans->count() + 1 }}">Nilai Imtihan Keasramaan (KKM: 75)</td>
-            </tr>
-            @foreach($materis as $idx => $materi)
-                <tr>
-                    <td class="center">{{ $idx + 1 }}</td>
-                    <td>{{ $materi }}</td>
-                    @foreach($kamar->penempatans as $p)
-                        @php $skor = $p->nilaiImtihans->firstWhere('materi', $materi)->nilai ?? '-'; @endphp
-                        <td class="center"><b>{{ $skor }}</b></td>
-                    @endforeach
-                </tr>
-            @endforeach
-
-            <tr class="kat">
-                <td class="center">G</td>
                 <td colspan="{{ $kamar->penempatans->count() + 1 }}">Kesimpulan & Rekomendasi Otomatis Sidang Pleno</td>
             </tr>
             <tr>
@@ -83,14 +68,13 @@
             </tr>
             <tr>
                 <td class="center">2</td>
-                <td>Rata-rata Imtihan & Status</td>
+                <td>Status Sidang Pleno</td>
                 @foreach($kamar->penempatans as $p)
                     @php
-                        $avgIm = $p->nilaiImtihans->count() > 0 ? round($p->nilaiImtihans->avg('nilai'), 1) : 0;
                         $cD = $p->nilaiPembinaans->where('nilai', 'D')->count();
-                        $tuntas = $avgIm >= 75 && $cD === 0;
+                        $tuntas = $cD === 0;
                     @endphp
-                    <td class="center"><b>{{ $avgIm }}</b> ({{ $tuntas ? 'Tuntas' : 'Pembinaan Khusus' }})</td>
+                    <td class="center"><b>{{ $tuntas ? 'Tuntas' : 'Pembinaan Khusus' }}</b></td>
                 @endforeach
             </tr>
         </tbody>

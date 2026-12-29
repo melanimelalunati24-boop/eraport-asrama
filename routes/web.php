@@ -34,5 +34,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/penempatan/{penempatan}/pdf', [RaportController::class, 'cetakPdf'])->name('raport.pdf');
     Route::get('/kamar/{kamar}/pdf-massal', [RaportController::class, 'cetakPdfKamar'])->name('kamar.pdf.massal');
     Route::get('/kamar/{kamar}/pleno', [RaportController::class, 'legerPleno'])->name('kamar.pleno');
+    Route::get('/kamar/{kamar}/pleno-excel', [RaportController::class, 'exportLegerPlenoExcel'])->name('kamar.pleno.excel');
     Route::get('/kamar/{kamar}/pleno-pdf', [RaportController::class, 'legerPlenoPdf'])->name('kamar.pleno.pdf');
 });

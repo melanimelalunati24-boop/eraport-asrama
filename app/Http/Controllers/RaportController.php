@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Kamar, KategoriPenilaian, NilaiImtihan, NilaiPembinaan, PenempatanKamar, RekapAsrama, Santri, TahunAjaran, User};
+use App\Models\{Kamar, KategoriPenilaian, NilaiPembinaan, PenempatanKamar, RekapAsrama, Santri, TahunAjaran, User};
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Hash};
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class RaportController extends Controller
 {
@@ -62,7 +61,6 @@ class RaportController extends Controller
             },
             'penempatans.santri',
             'penempatans.nilaiPembinaans.indikator',
-            'penempatans.nilaiImtihans',
         ]);
 
         if ($user->role !== 'admin') {
@@ -88,19 +86,13 @@ class RaportController extends Controller
                     if ($np->nilai === 'D') $jumlahD++;
                 }
 
-                $imtihanRendah = $p->nilaiImtihans->filter(fn($im) => $im->nilai < $im->kkm);
-                if ($jumlahD > 0 || $imtihanRendah->count() > 0) {
-                    $alasan = [];
-                    if ($jumlahD > 0) $alasan[] = "$jumlahD indikator bernilai D";
-                    foreach ($imtihanRendah as $im) {
-                        $alasan[] = "{$im->materi} ({$im->nilai} < KKM {$im->kkm})";
-                    }
+                if ($jumlahD > 0) {
                     $earlyWarnings[] = [
                         'penempatan_id' => $p->id,
                         'nama' => $p->santri->nama_lengkap,
                         'kamar' => $k->nama_kamar,
                         'jenjang' => $k->jenjang,
-                        'keterangan' => implode(', ', $alasan),
+                        'keterangan' => "$jumlahD indikator bernilai D",
                     ];
                 }
             }
@@ -223,7 +215,6 @@ class RaportController extends Controller
             'tahunAjaran',
             'kamar.waliAsrama',
             'nilaiPembinaans',
-            'nilaiImtihans',
             'rekapAsrama',
         ])
         ->where('santri_id', $santri->id)
@@ -232,21 +223,19 @@ class RaportController extends Controller
         ->values();
 
         $labels = [];
-        $dataImtihan = [];
         $dataNilaiA = [];
         $dataNilaiB = [];
         $dataNilaiCD = [];
 
         foreach ($riwayat as $r) {
             $labels[] = ($r->tahunAjaran->tahun ?? '-') . ' (' . ($r->tahunAjaran->semester ?? '-') . ')';
-            $dataImtihan[] = $r->nilaiImtihans->count() > 0 ? round($r->nilaiImtihans->avg('nilai'), 1) : 0;
             $dataNilaiA[] = $r->nilaiPembinaans->where('nilai', 'A')->count();
             $dataNilaiB[] = $r->nilaiPembinaans->where('nilai', 'B')->count();
             $dataNilaiCD[] = $r->nilaiPembinaans->whereIn('nilai', ['C', 'D'])->count();
         }
 
         return view('perkembangan_santri', compact(
-            'santri', 'riwayat', 'labels', 'dataImtihan', 'dataNilaiA', 'dataNilaiB', 'dataNilaiCD'
+            'santri', 'riwayat', 'labels', 'dataNilaiA', 'dataNilaiB', 'dataNilaiCD'
         ));
     }
 
@@ -422,14 +411,12 @@ class RaportController extends Controller
 
     public function editNilai(PenempatanKamar $penempatan)
     {
-        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'rekapAsrama', 'nilaiPembinaans', 'nilaiImtihans']);
+        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'rekapAsrama', 'nilaiPembinaans']);
         $kategoris = KategoriPenilaian::with('indikators')->get();
         $nilaiMap = $penempatan->nilaiPembinaans->pluck('nilai', 'indikator_penilaian_id')->toArray();
         $catatanPlenoMap = $penempatan->nilaiPembinaans->pluck('catatan_pleno', 'indikator_penilaian_id')->toArray();
-        $imtihanMap = $penempatan->nilaiImtihans->pluck('nilai', 'materi')->toArray();
-        $materis = ['Bahasa Arab : Mufrodat', 'Bahasa Arab : Muhadasah', 'Hafalan doa-doa dan dzikir'];
 
-        return view('input_nilai', compact('penempatan', 'kategoris', 'nilaiMap', 'catatanPlenoMap', 'imtihanMap', 'materis'));
+        return view('input_nilai', compact('penempatan', 'kategoris', 'nilaiMap', 'catatanPlenoMap'));
     }
 
     public function updateNilai(Request $request, PenempatanKamar $penempatan)
@@ -455,15 +442,6 @@ class RaportController extends Controller
             }
         }
 
-        if ($request->has('imtihan')) {
-            foreach ($request->imtihan as $materi => $skor) {
-                NilaiImtihan::updateOrCreate(
-                    ['penempatan_kamar_id' => $penempatan->id, 'materi' => $materi],
-                    ['kkm' => 75, 'nilai' => (int) $skor]
-                );
-            }
-        }
-
         RekapAsrama::updateOrCreate(
             ['penempatan_kamar_id' => $penempatan->id],
             [
@@ -479,14 +457,11 @@ class RaportController extends Controller
 
     public function cetakPdf(PenempatanKamar $penempatan)
     {
-        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'nilaiPembinaans', 'nilaiImtihans', 'rekapAsrama']);
+        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'nilaiPembinaans', 'rekapAsrama']);
         $kategoris = KategoriPenilaian::with('indikators')->get();
         $nilaiMap = $penempatan->nilaiPembinaans->pluck('nilai', 'indikator_penilaian_id')->toArray();
 
-        $urlVerifikasi = route('raport.verifikasi', $penempatan->id);
-        $qrBase64 = base64_encode(QrCode::format('svg')->size(68)->generate($urlVerifikasi));
-
-        $pdf = Pdf::loadView('raport_pdf', compact('penempatan', 'kategoris', 'nilaiMap', 'qrBase64'))
+        $pdf = Pdf::loadView('raport_pdf', compact('penempatan', 'kategoris', 'nilaiMap'))
                   ->setPaper('a4', 'portrait');
 
         return $pdf->stream('Raport_' . str_replace(' ', '_', $penempatan->santri->nama_lengkap) . '.pdf');
@@ -502,18 +477,15 @@ class RaportController extends Controller
             'penempatans.kamar.waliAsrama',
             'penempatans.tahunAjaran',
             'penempatans.nilaiPembinaans',
-            'penempatans.nilaiImtihans',
             'penempatans.rekapAsrama',
         ]);
         $kategoris = KategoriPenilaian::with('indikators')->get();
 
         $daftarRaport = [];
         foreach ($kamar->penempatans as $p) {
-            $urlVerifikasi = route('raport.verifikasi', $p->id);
             $daftarRaport[] = [
                 'penempatan' => $p,
                 'nilaiMap' => $p->nilaiPembinaans->pluck('nilai', 'indikator_penilaian_id')->toArray(),
-                'qrBase64' => base64_encode(QrCode::format('svg')->size(68)->generate($urlVerifikasi)),
             ];
         }
 
@@ -525,7 +497,7 @@ class RaportController extends Controller
 
     public function verifikasiQr(PenempatanKamar $penempatan)
     {
-        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'nilaiPembinaans', 'nilaiImtihans']);
+        $penempatan->load(['santri', 'kamar.waliAsrama', 'tahunAjaran', 'nilaiPembinaans']);
         return view('verifikasi_qr', compact('penempatan'));
     }
 
@@ -537,13 +509,103 @@ class RaportController extends Controller
             'penempatans' => fn($q) => $q->where('tahun_ajaran_id', $ta->id),
             'penempatans.santri',
             'penempatans.nilaiPembinaans.indikator',
-            'penempatans.nilaiImtihans',
             'penempatans.rekapAsrama',
         ]);
         $kategoris = KategoriPenilaian::with('indikators')->get();
-        $materis = ['Bahasa Arab : Mufrodat', 'Bahasa Arab : Muhadasah', 'Hafalan doa-doa dan dzikir'];
 
-        return view('leger_pleno', compact('kamar', 'ta', 'kategoris', 'materis'));
+        return view('leger_pleno', compact('kamar', 'ta', 'kategoris'));
+    }
+
+    public function exportLegerPlenoExcel(Kamar $kamar)
+    {
+        $ta = TahunAjaran::where('is_active', true)->firstOrFail();
+        $kamar->load([
+            'waliAsrama',
+            'penempatans' => fn($q) => $q->where('tahun_ajaran_id', $ta->id),
+            'penempatans.santri',
+            'penempatans.nilaiPembinaans.indikator',
+            'penempatans.rekapAsrama',
+        ]);
+        $kategoris = KategoriPenilaian::with('indikators')->get();
+
+        $indikators = [];
+        foreach ($kategoris as $kat) {
+            foreach ($kat->indikators as $ind) {
+                $indikators[] = [
+                    'id' => $ind->id,
+                    'kategori' => $kat->nama_kategori,
+                    'nama' => $ind->nama_indikator,
+                ];
+            }
+        }
+
+        $namaFile = 'Sidang_Pleno_' . preg_replace('/[^A-Za-z0-9_\-]/', '_', $kamar->nama_kamar) . '.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $namaFile . '"',
+        ];
+
+        $callback = function () use ($kamar, $ta, $indikators) {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM agar karakter Indonesia & spasi terbaca rapi di Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, ['LEGER SIDANG PLENO ASRAMA']);
+            fputcsv($handle, ['Kamar', $kamar->nama_kamar]);
+            fputcsv($handle, ['Jenjang', $kamar->jenjang]);
+            fputcsv($handle, ['Wali Asrama', $kamar->waliAsrama->name ?? '-']);
+            fputcsv($handle, ['Tahun Ajaran', ($ta->tahun ?? '-') . ' - ' . ($ta->semester ?? '-')]);
+            fputcsv($handle, []);
+
+            $header = ['No', 'NIS', 'Nama Santri', 'Kelas', 'Peran'];
+            foreach ($indikators as $ind) {
+                $header[] = $ind['kategori'] . ' - ' . $ind['nama'];
+                $header[] = 'Catatan Pleno (' . $ind['nama'] . ')';
+            }
+            $header = array_merge($header, ['A', 'B', 'C', 'D', 'Sakit', 'Izin', 'Alpha', 'Catatan Wali Asrama']);
+            fputcsv($handle, $header);
+
+            foreach ($kamar->penempatans as $idx => $p) {
+                $nilaiByInd = $p->nilaiPembinaans->keyBy('indikator_penilaian_id');
+                $row = [
+                    $idx + 1,
+                    $p->santri->nis ?? '-',
+                    $p->santri->nama_lengkap ?? '-',
+                    $p->santri->kelas ?? '-',
+                    $p->peran_santri ?? '-',
+                ];
+
+                $countA = $countB = $countC = $countD = 0;
+                foreach ($indikators as $ind) {
+                    $np = $nilaiByInd->get($ind['id']);
+                    $huruf = $np->nilai ?? '-';
+                    if ($huruf === 'A') $countA++;
+                    elseif ($huruf === 'B') $countB++;
+                    elseif ($huruf === 'C') $countC++;
+                    elseif ($huruf === 'D') $countD++;
+
+                    $row[] = $huruf;
+                    $row[] = $np->catatan_pleno ?? '';
+                }
+
+                $rekap = $p->rekapAsrama;
+                $row[] = $countA;
+                $row[] = $countB;
+                $row[] = $countC;
+                $row[] = $countD;
+                $row[] = $rekap->sakit ?? 0;
+                $row[] = $rekap->izin ?? 0;
+                $row[] = $rekap->tanpa_keterangan ?? 0;
+                $row[] = $rekap->catatan_wali_asrama ?? '';
+
+                fputcsv($handle, $row);
+            }
+
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     public function legerPlenoPdf(Kamar $kamar)
@@ -554,13 +616,11 @@ class RaportController extends Controller
             'penempatans' => fn($q) => $q->where('tahun_ajaran_id', $ta->id),
             'penempatans.santri',
             'penempatans.nilaiPembinaans.indikator',
-            'penempatans.nilaiImtihans',
             'penempatans.rekapAsrama',
         ]);
         $kategoris = KategoriPenilaian::with('indikators')->get();
-        $materis = ['Bahasa Arab : Mufrodat', 'Bahasa Arab : Muhadasah', 'Hafalan doa-doa dan dzikir'];
 
-        $pdf = Pdf::loadView('leger_pleno_pdf', compact('kamar', 'ta', 'kategoris', 'materis'))
+        $pdf = Pdf::loadView('leger_pleno_pdf', compact('kamar', 'ta', 'kategoris'))
                   ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Leger_Pleno_' . str_replace(' ', '_', $kamar->nama_kamar) . '.pdf');
