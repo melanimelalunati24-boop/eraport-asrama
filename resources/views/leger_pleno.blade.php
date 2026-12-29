@@ -94,7 +94,6 @@
                             </tr>
                         @endforeach
                     @endforeach                        </tr>
-                    @endforeach
 
                     <!-- KETIDAKHADIRAN -->
                     <tr class="kat-row">
